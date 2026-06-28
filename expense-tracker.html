@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#ffffff">
+    <meta name="description" content="Shared expense tracker for Rachael and Greg">
+    <title>Shared Expenses</title>
+    
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect fill='%23f0f0f0' width='180' height='180'/><text x='50%' y='50%' font-size='80' font-weight='bold' text-anchor='middle' dy='.3em' fill='%23333'>$</text></svg>">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%23f0f0f0' width='100' height='100'/><text x='50' y='60' font-size='60' font-weight='bold' text-anchor='middle' fill='%23333'>$</text></svg>">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        html, body {
+            width: 100%;
+            height: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f8f8f8;
+            color: #1a1a1a;
+        }
+        
+        body {
+            display: flex;
+            flex-direction: column;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        
+        header {
+            background: white;
+            padding: 1rem 1rem env(safe-area-inset-top);
+            border-bottom: 1px solid #e0e0e0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        header h1 {
+            font-size: 20px;
+            font-weight: 600;
+        }
+        
+        .header-actions {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+        
+        .header-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #333;
+            font-size: 20px;
+            padding: 0.5rem;
+            line-height: 1;
+        }
+        
+        main {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 0;
+            margin: -1rem -1rem 1.5rem -1rem;
+            background: white;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .tab-btn {
+            flex: 1;
+            padding: 1rem;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            color: #999;
+            border-bottom: 3px solid transparent;
+            transition: all 150ms;
+        }
+        
+        .tab-btn.active {
+            color: #1a1a1a;
+            border-bottom-color: #1a1a1a;
+        }
+        
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+        
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+        
+        input[type="text"],
+        input[type="number"],
+        select {
+            width: 100%;
+            padding: 0.75rem;
+            font-size: 16px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-family: inherit;
+            background: white;
+        }
+        
+        input[type="text"]:focus,
+        input[type="number"]:focus,
+        select:focus {
+            outline: none;
+            border-color: #333;
+            background: white;
+        }
+        
+        .split-options {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        
+        .split-option {
+            flex: 1;
+            min-width: 120px;
+            padding: 1rem;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 150ms;
+        }
+        
+        .split-option.selected {
+            background: #f0f0f0;
+            border-color: #333;
+        }
+        
+        .split-option-label {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 0.5rem;
+        }
+        
+        .split-option-input {
+            width: 100%;
+            padding: 0.5rem;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            text-align: center;
+            display: none;
+        }
+        
+        .split-option.selected .split-option-input {
+            display: block;
+        }
+        
+        .split-buttons {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.25rem;
+        }
+        
+        .split-btn {
+            flex: 1;
+            padding: 0.75rem;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 150ms;
+        }
+        
+        .split-btn.active {
+            background: #333;
+            color: white;
+            border-color: #333;
+        }
+        
+        button {
+            width: 100%;
+            padding: 1rem;
+            border: none;
+            border-radius: 8px;
+            background: #333;
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 150ms;
+        }
+        
+        button:active {
+            transform: scale(0.98);
+            opacity: 0.9;
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .card {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .summary-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .summary-card {
+            background: white;
+            border: 1px solid #e0e0e0;
+            padding: 1rem;
+            border-radius: 12px;
+            text-align: center;
+        }
+        
+        .summary-label {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 0.5rem;
+        }
+        
+        .summary-value {
+            font-size: 24px;
+            font-weight: 600;
+        }
+        
+        .section-title {
+            font-size: 15px;
+            font-weight: 600;
+            margin: 1.5rem 0 1rem;
+            color: #333;
+        }
+        
+        .expense-item {
+            background: white;
+            padding: 1rem;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            margin-bottom: 0.75rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 1rem;
+        }
+        
+        .expense-info {
+            flex: 1;
+            min-width: 0;
+        }
+        
+        .expense-desc {
+            font-size: 15px;
+            font-weight: 500;
+            margin-bottom: 0.25rem;
+            word-break: break-word;
+        }
+        
+        .expense-who {
+            font-size: 13px;
+            color: #666;
+        }
+        
+        .expense-amount {
+            font-weight: 600;
+            font-size: 16px;
+            text-align: right;
+        }
+        
+        .expense-delete {
+            cursor: pointer;
+            color: #999;
+            padding: 0.5rem 0;
+            font-size: 18px;
+            line-height: 1;
+        }
+        
+        .balance-item {
+            background: white;
+            padding: 1rem;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            margin-bottom: 0.75rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .balance-names {
+            font-size: 15px;
+            font-weight: 500;
+        }
+        
+        .balance-amount {
+            font-size: 16px;
+            font-weight: 600;
+        }
+        
+        .owes {
+            color: #d32f2f;
+        }
+        
+        .settled {
+            color: #388e3c;
+        }
+        
+        .empty-state {
+            text-align: center;
+            color: #999;
+            padding: 2rem 1rem;
+            font-size: 15px;
+        }
+        
+        .action-row {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .action-row button {
+            flex: 1;
+            padding: 0.75rem;
+        }
+        
+        .secondary-btn {
+            background: white;
+            color: #333;
+            border: 1px solid #ddd;
+        }
+        
+        @media (max-width: 600px) {
+            main {
+                padding: 1rem 0.75rem;
+            }
+            
+            .tabs {
+                margin: -1rem -0.75rem 1.5rem -0.75rem;
+            }
+            
+            .tabs {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Shared Expenses</h1>
+        <div class="header-actions">
+            <button class="header-btn" title="Export to CSV" onclick="exportToCSV()">⬇︎</button>
+        </div>
+    </header>
+    
+    <main id="app"></main>
+    
+    <script>
+        // Service Worker Registration
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js').catch(() => {});
+        }
+        
+        const STORAGE_KEY = 'shared_expenses_v1';
+        let expenses = loadExpenses();
+        let activeTab = 'add';
+        let splitMode = 'equal';
+        
+        const people = ['Rachael', 'Greg'];
+        
+        function loadExpenses() {
+            try {
+                return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+            } catch {
+                return [];
+            }
+        }
+        
+        function saveExpenses() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses));
+            render();
+        }
+        
+        function addExpense(description, amount, paidBy, rachaeelShare, gregShare) {
+            if (!description || !amount) return false;
+            
+            const total = parseFloat(amount);
+            if (total <= 0) return false;
+            
+            expenses.push({
+                id: Date.now(),
+                description: description.trim(),
+                amount: total,
+                paidBy,
+                rachaeelShare: parseFloat(rachaeelShare) || 0,
+                gregShare: parseFloat(gregShare) || 0,
+                date: new Date().toLocaleDateString('en-NZ', { month: 'short', day: 'numeric' })
+            });
+            
+            saveExpenses();
+            return true;
+        }
+        
+        function deleteExpense(id) {
+            expenses = expenses.filter(e => e.id !== id);
+            saveExpenses();
+        }
+        
+        function calculateBalances() {
+            const balances = { Rachael: 0, Greg: 0 };
+            
+            expenses.forEach(exp => {
+                balances[exp.paidBy] += exp.amount;
+                balances.Rachael -= exp.rachaeelShare;
+                balances.Greg -= exp.gregShare;
+            });
+            
+            return balances;
+        }
+        
+        function settleDebts() {
+            const balances = calculateBalances();
+            const rachBalance = balances.Rachael;
+            
+            if (Math.abs(rachBalance) < 0.01) return [];
+            
+            if (rachBalance > 0) {
+                return [{ from: 'Greg', to: 'Rachael', amount: Math.round(rachBalance * 100) / 100 }];
+            } else {
+                return [{ from: 'Rachael', to: 'Greg', amount: Math.round(-rachBalance * 100) / 100 }];
+            }
+        }
+        
+        function renderAddTab() {
+            const totalAmount = document.getElementById('amount')?.value || '0';
+            const totalNum = parseFloat(totalAmount) || 0;
+            
+            let rachShare = 0;
+            let gregShare = 0;
+            
+            if (splitMode === 'equal') {
+                rachShare = totalNum / 2;
+                gregShare = totalNum / 2;
+            } else if (splitMode === 'rachael') {
+                rachShare = totalNum;
+                gregShare = 0;
+            } else if (splitMode === 'greg') {
+                rachShare = 0;
+                gregShare = totalNum;
+            } else if (splitMode === 'custom') {
+                rachShare = parseFloat(document.getElementById('rachael-custom')?.value || 0);
+                gregShare = parseFloat(document.getElementById('greg-custom')?.value || 0);
+            }
+            
+            const html = `
+                <div class="card">
+                    <div class="form-group">
+                        <label>What was it for?</label>
+                        <input type="text" id="desc" placeholder="e.g., Groceries, dinner, kitchen supplies" />
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Total amount (NZ$)</label>
+                        <input type="number" id="amount" placeholder="0.00" step="0.01" min="0" value="${totalAmount}" />
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Who paid?</label>
+                        <select id="paidBy">
+                            <option>Rachael</option>
+                            <option>Greg</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>How to split?</label>
+                        <div class="split-buttons">
+                            <button class="split-btn ${splitMode === 'equal' ? 'active' : ''}" onclick="setSplitMode('equal')">50 / 50</button>
+                            <button class="split-btn ${splitMode === 'rachael' ? 'active' : ''}" onclick="setSplitMode('rachael')">Rachael only</button>
+                            <button class="split-btn ${splitMode === 'greg' ? 'active' : ''}" onclick="setSplitMode('greg')">Greg only</button>
+                            <button class="split-btn ${splitMode === 'custom' ? 'active' : ''}" onclick="setSplitMode('custom')">Custom</button>
+                        </div>
+                    </div>
+                    
+                    ${splitMode === 'custom' ? `
+                        <div class="form-group">
+                            <label>Rachael's share</label>
+                            <input type="number" id="rachael-custom" placeholder="0.00" step="0.01" min="0" value="${rachShare || ''}" />
+                        </div>
+                        <div class="form-group">
+                            <label>Greg's share</label>
+                            <input type="number" id="greg-custom" placeholder="0.00" step="0.01" min="0" value="${gregShare || ''}" />
+                        </div>
+                    ` : `
+                        <div class="form-group" style="background: #f8f8f8; padding: 1rem; border-radius: 8px;">
+                            <div style="display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 0.5rem;">
+                                <span>Rachael's share:</span>
+                                <strong>$${rachShare.toFixed(2)}</strong>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; font-size: 14px;">
+                                <span>Greg's share:</span>
+                                <strong>$${gregShare.toFixed(2)}</strong>
+                            </div>
+                        </div>
+                    `}
+                    
+                    <button onclick="handleAddExpense()">Add expense</button>
+                </div>
+            `;
+            return html;
+        }
+        
+        window.setSplitMode = function(mode) {
+            splitMode = mode;
+            render();
+        };
+        
+        window.handleAddExpense = function() {
+            const desc = document.getElementById('desc').value;
+            const amount = document.getElementById('amount').value;
+            const paidBy = document.getElementById('paidBy').value;
+            
+            let rachShare = 0;
+            let gregShare = 0;
+            
+            const totalNum = parseFloat(amount) || 0;
+            
+            if (splitMode === 'equal') {
+                rachShare = totalNum / 2;
+                gregShare = totalNum / 2;
+            } else if (splitMode === 'rachael') {
+                rachShare = totalNum;
+                gregShare = 0;
+            } else if (splitMode === 'greg') {
+                rachShare = 0;
+                gregShare = totalNum;
+            } else if (splitMode === 'custom') {
+                rachShare = parseFloat(document.getElementById('rachael-custom').value) || 0;
+                gregShare = parseFloat(document.getElementById('greg-custom').value) || 0;
+            }
+            
+            if (addExpense(desc, amount, paidBy, rachShare, gregShare)) {
+                document.getElementById('desc').value = '';
+                document.getElementById('amount').value = '';
+                splitMode = 'equal';
+            }
+        };
+        
+        window.deleteExpenseAndRefresh = function(id) {
+            deleteExpense(id);
+        };
+        
+        window.switchTab = function(tab) {
+            activeTab = tab;
+            render();
+        };
+        
+        function renderExpensesTab() {
+            if (expenses.length === 0) {
+                return '<div class="empty-state">No expenses yet. Add one to get started.</div>';
+            }
+            
+            return `
+                <div>
+                    <div class="section-title">Recent expenses</div>
+                    <div>
+                        ${expenses.slice().reverse().map(exp => `
+                            <div class="expense-item">
+                                <div class="expense-info">
+                                    <div class="expense-desc">${exp.description}</div>
+                                    <div class="expense-who">${exp.paidBy} • ${exp.date}</div>
+                                </div>
+                                <div style="text-align: right;">
+                                    <div class="expense-amount">$${exp.amount.toFixed(2)}</div>
+                                    <div style="font-size: 12px; color: #999; margin-top: 0.25rem;">
+                                        R: $${exp.rachaeelShare.toFixed(2)} / G: $${exp.gregShare.toFixed(2)}
+                                    </div>
+                                </div>
+                                <div class="expense-delete" onclick="deleteExpenseAndRefresh(${exp.id})">✕</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+        
+        function renderBalanceTab() {
+            const balances = calculateBalances();
+            const debts = settleDebts();
+            const totalSpent = expenses.reduce((sum, e) => sum + e.amount, 0);
+            const rachSpent = expenses.reduce((sum, e) => sum + e.rachaeelShare, 0);
+            const gregSpent = expenses.reduce((sum, e) => sum + e.gregShare, 0);
+            
+            return `
+                <div class="summary-grid">
+                    <div class="summary-card">
+                        <div class="summary-label">Total spent</div>
+                        <div class="summary-value">$${totalSpent.toFixed(2)}</div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="summary-label">Your share</div>
+                        <div class="summary-value">$${rachSpent.toFixed(2)}</div>
+                    </div>
+                </div>
+                
+                <div class="section-title">Who paid what</div>
+                ${expenses.length === 0 ? '<div class="empty-state">No expenses recorded yet.</div>' : `
+                    <div class="balance-item">
+                        <span class="balance-names">Rachael paid</span>
+                        <span class="balance-amount">$${expenses.filter(e => e.paidBy === 'Rachael').reduce((sum, e) => sum + e.amount, 0).toFixed(2)}</span>
+                    </div>
+                    <div class="balance-item">
+                        <span class="balance-names">Greg paid</span>
+                        <span class="balance-amount">$${expenses.filter(e => e.paidBy === 'Greg').reduce((sum, e) => sum + e.amount, 0).toFixed(2)}</span>
+                    </div>
+                    
+                    <div class="section-title">Settlement</div>
+                    ${debts.length === 0 
+                        ? '<div class="balance-item" style="text-align: center; color: #388e3c; font-weight: 600;">You\'re all settled up ✓</div>'
+                        : debts.map(debt => `
+                            <div class="balance-item">
+                                <span class="balance-names">${debt.from} → ${debt.to}</span>
+                                <span class="balance-amount owes">$${debt.amount.toFixed(2)}</span>
+                            </div>
+                        `).join('')
+                    }
+                `}
+            `;
+        }
+        
+        function getMonths() {
+            const months = new Map();
+            expenses.forEach(exp => {
+                // Parse the date format (e.g., "Dec 15")
+                const [monthStr, day] = exp.date.split(' ');
+                const dateObj = new Date();
+                const monthIndex = new Date(`${monthStr} 1`).getMonth();
+                const yearMonth = `${dateObj.getFullYear()}-${String(monthIndex).padStart(2, '0')}`;
+                
+                if (!months.has(yearMonth)) {
+                    months.set(yearMonth, []);
+                }
+                months.get(yearMonth).push(exp);
+            });
+            
+            return Array.from(months.entries())
+                .sort((a, b) => b[0].localeCompare(a[0]))
+                .map(([key, value]) => ({
+                    key,
+                    displayName: new Date(`${key}-01`).toLocaleDateString('en-NZ', { month: 'long', year: 'numeric' }),
+                    expenses: value
+                }));
+        }
+        
+        function getMonthStats(monthExpenses) {
+            const total = monthExpenses.reduce((sum, e) => sum + e.amount, 0);
+            const rachPaid = monthExpenses.filter(e => e.paidBy === 'Rachael').reduce((sum, e) => sum + e.amount, 0);
+            const gregPaid = monthExpenses.filter(e => e.paidBy === 'Greg').reduce((sum, e) => sum + e.amount, 0);
+            const rachShare = monthExpenses.reduce((sum, e) => sum + e.rachaeelShare, 0);
+            const gregShare = monthExpenses.reduce((sum, e) => sum + e.gregShare, 0);
+            
+            let monthBalance = {
+                rachael: rachPaid - rachShare,
+                greg: gregPaid - gregShare
+            };
+            
+            return { total, rachPaid, gregPaid, rachShare, gregShare, monthBalance };
+        }
+        
+        function renderMonthlyTab() {
+            const months = getMonths();
+            
+            if (months.length === 0) {
+                return '<div class="empty-state">No expenses recorded yet.</div>';
+            }
+            
+            return `
+                <div>
+                    ${months.map(month => {
+                        const stats = getMonthStats(month.expenses);
+                        const balanceText = stats.monthBalance.rachael === 0 
+                            ? 'Even'
+                            : stats.monthBalance.rachael > 0
+                                ? `Greg owes $${Math.abs(stats.monthBalance.rachael).toFixed(2)}`
+                                : `Rachael owes $${Math.abs(stats.monthBalance.rachael).toFixed(2)}`;
+                        
+                        return `
+                            <div class="card">
+                                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem;">
+                                    <div>
+                                        <div style="font-size: 16px; font-weight: 600;">${month.displayName}</div>
+                                        <div style="font-size: 13px; color: #666; margin-top: 0.25rem;">${month.expenses.length} expense${month.expenses.length !== 1 ? 's' : ''}</div>
+                                    </div>
+                                    <div style="text-align: right;">
+                                        <div style="font-size: 18px; font-weight: 600;">$${stats.total.toFixed(2)}</div>
+                                        <div style="font-size: 12px; color: #666; margin-top: 0.25rem;">${balanceText}</div>
+                                    </div>
+                                </div>
+                                
+                                <div style="border-top: 1px solid #e0e0e0; padding-top: 1rem; font-size: 13px;">
+                                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                                        <span>Rachael paid</span>
+                                        <span style="font-weight: 500;">$${stats.rachPaid.toFixed(2)}</span>
+                                    </div>
+                                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.75rem;">
+                                        <span>Greg paid</span>
+                                        <span style="font-weight: 500;">$${stats.gregPaid.toFixed(2)}</span>
+                                    </div>
+                                    <div style="border-top: 1px solid #e0e0e0; padding-top: 0.75rem; display: flex; justify-content: space-between;">
+                                        <span>Rachael's share</span>
+                                        <span style="font-weight: 500;">$${stats.rachShare.toFixed(2)}</span>
+                                    </div>
+                                    <div style="display: flex; justify-content: space-between;">
+                                        <span>Greg's share</span>
+                                        <span style="font-weight: 500;">$${stats.gregShare.toFixed(2)}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        }
+        
+        window.exportToCSV = function() {
+            if (expenses.length === 0) {
+                alert('No expenses to export yet.');
+                return;
+            }
+            
+            const headers = ['Date', 'Description', 'Amount', 'Paid By', "Rachael's Share", "Greg's Share"];
+            const rows = expenses
+                .sort((a, b) => new Date(b.date) - new Date(a.date))
+                .map(exp => [
+                    exp.date,
+                    exp.description,
+                    exp.amount.toFixed(2),
+                    exp.paidBy,
+                    exp.rachaeelShare.toFixed(2),
+                    exp.gregShare.toFixed(2)
+                ]);
+            
+            // Add summary section
+            const balances = calculateBalances();
+            const totalSpent = expenses.reduce((sum, e) => sum + e.amount, 0);
+            const rachPaid = expenses.filter(e => e.paidBy === 'Rachael').reduce((sum, e) => sum + e.amount, 0);
+            const gregPaid = expenses.filter(e => e.paidBy === 'Greg').reduce((sum, e) => sum + e.amount, 0);
+            
+            rows.push([]);
+            rows.push(['Summary']);
+            rows.push(['Total spent', totalSpent.toFixed(2)]);
+            rows.push(['Rachael paid', rachPaid.toFixed(2)]);
+            rows.push(['Greg paid', gregPaid.toFixed(2)]);
+            rows.push(['Rachael balance', balances.Rachael.toFixed(2)]);
+            rows.push(['Greg balance', balances.Greg.toFixed(2)]);
+            
+            const debts = settleDebts();
+            if (debts.length > 0) {
+                rows.push([]);
+                rows.push(['Settlement']);
+                debts.forEach(debt => {
+                    rows.push([`${debt.from} owes ${debt.to}`, debt.amount.toFixed(2)]);
+                });
+            }
+            
+            // Convert to CSV
+            const csv = [
+                headers.map(h => `"${h}"`).join(','),
+                ...rows.map(row => row.map(cell => `"${cell}"`).join(','))
+            ].join('\n');
+            
+            // Create download
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            const now = new Date();
+            const filename = `shared-expenses-${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}.csv`;
+            
+            link.setAttribute('href', url);
+            link.setAttribute('download', filename);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        };
+        
+        function render() {
+            const app = document.getElementById('app');
+            app.innerHTML = `
+                <div class="tabs">
+                    <button class="tab-btn ${activeTab === 'add' ? 'active' : ''}" onclick="switchTab('add')">Add</button>
+                    <button class="tab-btn ${activeTab === 'list' ? 'active' : ''}" onclick="switchTab('list')">Expenses</button>
+                    <button class="tab-btn ${activeTab === 'monthly' ? 'active' : ''}" onclick="switchTab('monthly')">Monthly</button>
+                    <button class="tab-btn ${activeTab === 'balance' ? 'active' : ''}" onclick="switchTab('balance')">Settle</button>
+                </div>
+                
+                <div>
+                    ${activeTab === 'add' ? renderAddTab() : ''}
+                    ${activeTab === 'list' ? renderExpensesTab() : ''}
+                    ${activeTab === 'monthly' ? renderMonthlyTab() : ''}
+                    ${activeTab === 'balance' ? renderBalanceTab() : ''}
+                </div>
+            `;
+        }
+        
+        // Initial render
+        render();
+    </script>
+</body>
+</html>
